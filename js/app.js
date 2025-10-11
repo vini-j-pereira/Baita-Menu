@@ -14,6 +14,10 @@ let VALOR_ENTREGA = 5;
 
 let CELULAR_EMPRESA = '5548999461269';
 
+let PRODUTO_DETALHES_ATUAL = null;
+
+let QUANTIDADE_DETALHES = 1;
+
 cardapio.eventos = {
 
     init: () => {
@@ -547,11 +551,77 @@ cardapio.metodos = {
         $("#btnWhatsFooter").attr('href', URL);
     },
 
+     abrirDetalhesProduto: (id) => {
+        let categoria = $(".container-menu a.active").attr('id').split('menu-')[1];
+        let filtro = MENU[categoria];
+        let produto = $.grep(filtro, (e, i) => { return e.id == id });
 
+        if (produto.length > 0) {
+            PRODUTO_DETALHES_ATUAL = produto[0];
+            QUANTIDADE_DETALHES = 1;
 
+            // Preencher os dados do modal
+            $("#detalhesImg").attr('src', PRODUTO_DETALHES_ATUAL.img);
+            $("#detalhesNome").text(PRODUTO_DETALHES_ATUAL.name);
+            $("#detalhesPreco").text(`R$ ${PRODUTO_DETALHES_ATUAL.price.toFixed(2).replace('.', ',')}`);
+            $("#detalhesDescricao").text(PRODUTO_DETALHES_ATUAL.descricao || 'Delicioso produto preparado com ingredientes selecionados.');
+            $("#quantidadeDetalhes").text(QUANTIDADE_DETALHES);
 
+            // Preencher ingredientes
+            let ingredientesHtml = '';
+            if (PRODUTO_DETALHES_ATUAL.ingredientes && PRODUTO_DETALHES_ATUAL.ingredientes.length > 0) {
+                PRODUTO_DETALHES_ATUAL.ingredientes.forEach(ingrediente => {
+                    ingredientesHtml += `<li>${ingrediente}</li>`;
+                });
+            } else {
+                ingredientesHtml = '<li>Ingredientes selecionados e de alta qualidade</li>';
+            }
+            $("#detalhesIngredientes").html(ingredientesHtml);
 
+            // Mostrar modal
+            $("#modalDetalhesProduto").removeClass('hidden');
+        }
+    },
 
+    // Fechar detalhes do produto
+    fecharDetalhesProduto: () => {
+        $("#modalDetalhesProduto").addClass('hidden');
+        PRODUTO_DETALHES_ATUAL = null;
+        QUANTIDADE_DETALHES = 1;
+    },
+
+    // Controlar quantidade no modal de detalhes
+    diminuirQuantidadeDetalhes: () => {
+        if (QUANTIDADE_DETALHES > 1) {
+            QUANTIDADE_DETALHES--;
+            $("#quantidadeDetalhes").text(QUANTIDADE_DETALHES);
+        }
+    },
+
+    aumentarQuantidadeDetalhes: () => {
+        QUANTIDADE_DETALHES++;
+        $("#quantidadeDetalhes").text(QUANTIDADE_DETALHES);
+    },
+
+    // Adicionar ao carrinho a partir do modal de detalhes
+    adicionarDoDetalhes: () => {
+        if (PRODUTO_DETALHES_ATUAL && QUANTIDADE_DETALHES > 0) {
+            let existe = $.grep(MEU_CARRINHO, (elem, index) => { return elem.id == PRODUTO_DETALHES_ATUAL.id });
+
+            if (existe.length > 0) {
+                let objIndex = MEU_CARRINHO.findIndex((obj => obj.id == PRODUTO_DETALHES_ATUAL.id));
+                MEU_CARRINHO[objIndex].qntd = MEU_CARRINHO[objIndex].qntd + QUANTIDADE_DETALHES;
+            } else {
+                let produto = {...PRODUTO_DETALHES_ATUAL};
+                produto.qntd = QUANTIDADE_DETALHES;
+                MEU_CARRINHO.push(produto);
+            }
+
+            cardapio.metodos.mensagem('Item adicionado ao carrinho!', 'green');
+            cardapio.metodos.atualizarBadgeTotal();
+            cardapio.metodos.fecharDetalhesProduto();
+        }
+    },
 
 
 
@@ -585,66 +655,149 @@ cardapio.metodos = {
 
 cardapio.templetes = {
 
+    //  itemDetalhe: `
+    //     <div class="col-12 col-lg-3 col-md-3 col-sm-6 mb-4 animated wow fadeInUp delay-04s">
+    //         <div class="card card-item" id="\${id}">
+    //             <div class="img-produto" style="cursor: pointer;" onclick="cardapio.metodos.abrirDetalhesProduto('\${id}')">
+    //                 <img src="\${img}" />
+    //             </div>
+    //             <p class="title-produto mt-2 text-center">
+    //                 <b>\${name}</b>
+    //             </p>
+    //             <p class="price-produto text-center">
+    //                 <b>R$ \${price}</b>
+    //             </p>
+    //             <div class="add-carrinho animated fadeIn delay-02s">
+    //                 <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidade('\${id}')"><i class="fas fa-minus"></i></span>
+    //                 <span class="add-numero-itens" id="qntd-\${id}">0</span>
+    //                 <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidade('\${id}')"><i class="fas fa-plus"></i></span>
+    //                 <span class="btn btn-add" onclick="cardapio.metodos.adicionarAoCarrinho('\${id}')"><i class="fa fa-shopping-bag"></i></span>
+    //             </div>
+    //         </div>
+    //     </div>
+    // `,
+    // // ... outros templates ...
+
+
+    // item: `
+    //         <div class="col-12 col-lg-3 col-md-3 col-sm-6 mb-4 animated wow fadeInUp delay-04s">
+    //             <div class="card card-item" id="\${id}">
+    //                 <div class="img-produto">
+    //                     <img src="\${img}" />
+    //                 </div>
+    //                 <p class="title-produto mt-2 text-center">
+    //                     <b>\${name}</b>
+    //                 </p>
+    //                 <p class="price-produto text-center">
+    //                     <b>R$ \${price}</b>
+    //                 </p>
+    //                 <div class="add-carrinho animated fadeIn delay-02s">
+    //                     <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidade('\${id}')"><i class="fas fa-minus"></i></span>
+    //                     <span class="add-numero-itens" id="qntd-\${id}">0</span>
+    //                     <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidade('\${id}')"><i class="fas fa-plus"></i></span>
+    //                     <span class="btn btn-add" onclick="cardapio.metodos.adicionarAoCarrinho('\${id}')"><i class="fa fa-shopping-bag"></i></span>
+    //                 </div>
+    //             </div>
+    //         </div>
+    // `,
+
+    // itemCarrinho: `
+    //                 <div class="col-12 item-carrinho animated fadeIn">
+    //                     <div class="img-produto">
+    //                         <img src="\${img}"/>
+    //                     </div>
+
+    //                     <div class="dados-produto">
+    //                         <p class="title-produto"><b>\${name}</b></p>
+    //                         <p class="price-produto"><b>R$ \${price}</b></p>
+    //                     </div>
+    //                     <div class="add-carrinho">
+    //                         <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidadeCarrinho('\${id}')"><i class="fas fa-minus"></i></span>
+    //                         <span class="add-numero-itens" id="qntd-carrinho-\${id}">\${qntd}</span>
+    //                         <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidadeCarrinho('\${id}')"><i class="fas fa-plus"></i></span>
+    //                         <span class="btn btn-remove no-mobile" onclick="cardapio.metodos.removerItemCarrinho('\${id}')"><i class="fa fa-times"></i></span>
+    //                     </div>
+    //                 </div> 
+    // `,
+
+    // itemResumo: `
+    
+    //             <div class="col-12 item-carrinho resumo animated fadeIn">
+    //                 <div class="img-produto-resumo">
+    //                     <img src="\${img}"/>
+    //                 </div>
+    //                 <div class="dados-produto animated fadeIn">
+    //                     <p class="title-produto-resumo">
+    //                         <b>\${name}</b>
+    //                     </p>
+    //                     <p class="price-produto-resumo">
+    //                         <b>R$ \${price}</b>
+    //                     </p>
+    //                 </div>
+    //                 <p class="quantidade-produto-resumo">
+    //                     x <b>\${qntd}</b>
+    //                 </p>
+    //             </div>
+
+    // `
+
     item: `
-            <div class="col-12 col-lg-3 col-md-3 col-sm-6 mb-4 animated wow fadeInUp delay-04s">
-                <div class="card card-item" id="\${id}">
-                    <div class="img-produto">
-                        <img src="\${img}" />
-                    </div>
-                    <p class="title-produto mt-2 text-center">
-                        <b>\${name}</b>
-                    </p>
-                    <p class="price-produto text-center">
-                        <b>R$ \${price}</b>
-                    </p>
-                    <div class="add-carrinho animated fadeIn delay-02s">
-                        <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidade('\${id}')"><i class="fas fa-minus"></i></span>
-                        <span class="add-numero-itens" id="qntd-\${id}">0</span>
-                        <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidade('\${id}')"><i class="fas fa-plus"></i></span>
-                        <span class="btn btn-add" onclick="cardapio.metodos.adicionarAoCarrinho('\${id}')"><i class="fa fa-shopping-bag"></i></span>
-                    </div>
+        <div class="col-12 col-lg-3 col-md-3 col-sm-6 mb-4 animated wow fadeInUp delay-04s">
+            <div class="card card-item" id="\${id}">
+                <div class="img-produto" style="cursor: pointer;" onclick="cardapio.metodos.abrirDetalhesProduto('\${id}')">
+                    <img src="\${img}" />
+                </div>
+                <p class="title-produto mt-2 text-center">
+                    <b>\${name}</b>
+                </p>
+                <p class="price-produto text-center">
+                    <b>R$ \${price}</b>
+                </p>
+                <div class="add-carrinho animated fadeIn delay-02s">
+                    <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidade('\${id}')"><i class="fas fa-minus"></i></span>
+                    <span class="add-numero-itens" id="qntd-\${id}">0</span>
+                    <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidade('\${id}')"><i class="fas fa-plus"></i></span>
+                    <span class="btn btn-add" onclick="cardapio.metodos.adicionarAoCarrinho('\${id}')"><i class="fa fa-shopping-bag"></i></span>
                 </div>
             </div>
+        </div>
     `,
 
     itemCarrinho: `
-                    <div class="col-12 item-carrinho animated fadeIn">
-                        <div class="img-produto">
-                            <img src="\${img}"/>
-                        </div>
-
-                        <div class="dados-produto">
-                            <p class="title-produto"><b>\${name}</b></p>
-                            <p class="price-produto"><b>R$ \${price}</b></p>
-                        </div>
-                        <div class="add-carrinho">
-                            <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidadeCarrinho('\${id}')"><i class="fas fa-minus"></i></span>
-                            <span class="add-numero-itens" id="qntd-carrinho-\${id}">\${qntd}</span>
-                            <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidadeCarrinho('\${id}')"><i class="fas fa-plus"></i></span>
-                            <span class="btn btn-remove no-mobile" onclick="cardapio.metodos.removerItemCarrinho('\${id}')"><i class="fa fa-times"></i></span>
-                        </div>
-                    </div> 
+        <div class="col-12 item-carrinho animated fadeIn">
+            <div class="img-produto">
+                <img src="\${img}"/>
+            </div>
+            <div class="dados-produto">
+                <p class="title-produto"><b>\${name}</b></p>
+                <p class="price-produto"><b>R$ \${price}</b></p>
+            </div>
+            <div class="add-carrinho">
+                <span class="btn-menos" onclick="cardapio.metodos.diminuirQuantidadeCarrinho('\${id}')"><i class="fas fa-minus"></i></span>
+                <span class="add-numero-itens" id="qntd-carrinho-\${id}">\${qntd}</span>
+                <span class="btn-mais" onclick="cardapio.metodos.aumentarQuantidadeCarrinho('\${id}')"><i class="fas fa-plus"></i></span>
+                <span class="btn btn-remove no-mobile" onclick="cardapio.metodos.removerItemCarrinho('\${id}')"><i class="fa fa-times"></i></span>
+            </div>
+        </div> 
     `,
 
     itemResumo: `
-    
-                <div class="col-12 item-carrinho resumo animated fadeIn">
-                    <div class="img-produto-resumo">
-                        <img src="\${img}"/>
-                    </div>
-                    <div class="dados-produto animated fadeIn">
-                        <p class="title-produto-resumo">
-                            <b>\${name}</b>
-                        </p>
-                        <p class="price-produto-resumo">
-                            <b>R$ \${price}</b>
-                        </p>
-                    </div>
-                    <p class="quantidade-produto-resumo">
-                        x <b>\${qntd}</b>
-                    </p>
-                </div>
-
+        <div class="col-12 item-carrinho resumo animated fadeIn">
+            <div class="img-produto-resumo">
+                <img src="\${img}"/>
+            </div>
+            <div class="dados-produto animated fadeIn">
+                <p class="title-produto-resumo">
+                    <b>\${name}</b>
+                </p>
+                <p class="price-produto-resumo">
+                    <b>R$ \${price}</b>
+                </p>
+            </div>
+            <p class="quantidade-produto-resumo">
+                x <b>\${qntd}</b>
+            </p>
+        </div>
     `
 
 }
