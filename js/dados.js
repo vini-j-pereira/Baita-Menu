@@ -1324,7 +1324,7 @@ var MENU = {
         },
         {
             "id": "236991-choose-your-own-deep-dish-pizza-3-pack",
-            "img": "./img/cardapio/pizzas/choose-your-own-deep-dish-pizza-3-pack.411179151124a4946bb5c9ad2c17da9.jpg",
+            "img": "./img/cardapio/pizzas/choose-your-own-deep-dish-pizza-3-pack.4111791511244a4946bb5c9ad2c17da9.jpg",
             "name": "Bartolini's",
             "dsc": "Choose Your Own Deep Dish Pizza - 3 Pack",
             "price": 139,
